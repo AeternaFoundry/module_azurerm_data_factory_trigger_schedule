@@ -59,6 +59,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.data_factory_trigger_schedules : (
+        can(regex("^[A-Za-z0-9_][^<>*#.%&:\\\\+?/]*$", v.name))
+      )
+    ])
+    error_message = "invalid name, see https://docs.microsoft.com/en-us/azure/data-factory/naming-rules"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.data_factory_trigger_schedules : (
         v.description == null || (length(v.description) > 0)
       )
     ])
@@ -107,10 +115,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.data_factory_trigger_schedules : (
+        v.frequency == null || (contains(["Minute", "Hour", "Day", "Week", "Month"], v.frequency))
+      )
+    ])
+    error_message = "must be one of: Minute, Hour, Day, Week, Month"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.data_factory_trigger_schedules : (
         v.interval == null || (v.interval >= 1)
       )
     ])
     error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.data_factory_trigger_schedules : (
+        v.pipeline == null || alltrue([for item in v.pipeline : (can(regex("^[A-Za-z0-9_][^<>*#.%&:\\\\+?/]*$", item.name)))])
+      )
+    ])
+    error_message = "invalid name, see https://docs.microsoft.com/en-us/azure/data-factory/naming-rules"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.data_factory_trigger_schedules : (
+        v.pipeline_name == null || (can(regex("^[A-Za-z0-9_][^<>*#.%&:\\\\+?/]*$", v.pipeline_name)))
+      )
+    ])
+    error_message = "invalid name, see https://docs.microsoft.com/en-us/azure/data-factory/naming-rules"
   }
   validation {
     condition = alltrue([
@@ -120,6 +152,6 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
